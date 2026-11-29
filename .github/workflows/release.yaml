@@ -131,7 +131,7 @@ jobs:
   publish:
     # Tag pushes only: a workflow_dispatch run is a dry run — it proves every
     # build leg and stops here.
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: [windows, linux-amd64, linux-arm64, mac]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
