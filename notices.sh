@@ -286,12 +286,17 @@ done
 
 # A source that names a holder and leaves the terms elsewhere: they are a
 # notice given here as <name>:<file>, and have to have been given.
+# Listed first, read after: a process substitution hides its command's
+# status, and on a cold windows-arm64 runner handed this loop nothing at
+# all, one time in twenty, with no error.
+listed=$(sort -u "${work}/needed")
 while IFS= read -r holder; do
+  [ -n "${holder}" ] || continue
   if ! grep -qF -- "${holder}" "${work}/written" 2> /dev/null; then
     echo "notices.sh: a source names ${holder} and no terms, and no <name>:<file> gives them" >&2
     failed=1
   fi
-done < <(sort -u "${work}/needed")
+done <<< "${listed}"
 [ ! -s "${work}/written" ] || cat "${work}/written" >> "${out}"
 
 [ "${failed}" -eq 0 ] || { rm -f "${out}"; exit 1; }

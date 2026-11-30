@@ -100,14 +100,19 @@ manifest="${work}/${name}/BUILD-MANIFEST.txt"
 [ -s "${manifest}" ] || { echo "no BUILD-MANIFEST.txt in the archive" >&2; exit 1; }
 [ -s "${work}/${name}/COPYING.txt" ] || { echo "no COPYING.txt in the archive" >&2; exit 1; }
 libraries=0
+# Listed first, read after: a process substitution hides its command's
+# status, and on a cold windows-arm64 runner handed this loop nothing at
+# all, one time in twenty, with no error.
+listed=$(./licences.sh --libraries "${manifest}")
 while read -r library; do
+  [ -n "${library}" ] || continue
   found=''
   for file in "${work}/${name}/licenses/${library}"/*; do
     [ -s "${file}" ] && found=1
   done
   [ -n "${found}" ] || { echo "the archive links ${library} and carries no licence for it" >&2; exit 1; }
   libraries=$((libraries + 1))
-done < <(./licences.sh --libraries "${manifest}")
+done <<< "${listed}"
 [ "${libraries}" -gt 0 ] || { echo "the archive's manifest names no library" >&2; exit 1; }
 # musl, which a static linux curl holds whole and the manifest names as a
 # tool: its own COPYRIGHT is in the archive wherever the manifest has it, and
@@ -130,10 +135,12 @@ fi
 notices="${work}/${name}/licenses/NOTICES"
 [ -s "${notices}" ] || { echo "no licenses/NOTICES in the archive" >&2; exit 1; }
 parts=0
+listed2=$(./archive-notices.sh --parts "${manifest}")
 while read -r part; do
+  [ -n "${part}" ] || continue
   grep -qxF -- "${part}" "${notices}" || { echo "NOTICES has no part for ${part}" >&2; exit 1; }
   parts=$((parts + 1))
-done < <(./archive-notices.sh --parts "${manifest}")
+done <<< "${listed2}"
 [ "${parts}" -gt 0 ] || { echo "the manifest names no library with a source to read" >&2; exit 1; }
 # And what the binary itself reports linking is in that manifest: its TLS
 # library, by the name curl prints.

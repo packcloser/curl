@@ -37,7 +37,13 @@ manifest="${package}/BUILD-MANIFEST.txt"
 
 cp "${manifest}" "${to}/BUILD-MANIFEST.txt"
 count=0
+# Listed first, read after: a process substitution hides its command's
+# status, and on a cold windows-arm64 runner handed this loop nothing at
+# all, one time in twenty, with no error.
+listed=$(libraries "${manifest}")
+[ -n "${listed}" ] || { echo "licences.sh: the manifest names no library" >&2; exit 1; }
 while read -r library; do
+  [ -n "${library}" ] || continue
   found=0
   for file in "${package}/dep/${library}"/LICENSE* "${package}/dep/${library}"/LICENCE* "${package}/dep/${library}"/COPYING*; do
     [ -f "${file}" ] || continue
@@ -47,7 +53,7 @@ while read -r library; do
   done
   [ "${found}" -eq 1 ] || { echo "licences.sh: the package links ${library} and carries no licence for it under dep/${library}" >&2; exit 1; }
   count=$((count + 1))
-done < <(libraries "${manifest}")
+done <<< "${listed}"
 [ "${count}" -gt 0 ] || { echo "licences.sh: ${manifest} names no library" >&2; exit 1; }
 
 # musl is on a toolchain line of a linux package's manifest and is more than
