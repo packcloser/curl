@@ -9,8 +9,19 @@
 # reports x86_64 under emulation, which would silently test the amd64 binary
 # and leave arm64 unexercised. CI runs this on the leg's own runner right
 # after building it, so the archive is native and executable there.
+#
+#   test-binary.sh <leg> [<directory>]
+# The archive is read from the directory given, build/dist by default, where
+# the build scripts write it. A relative one is the caller's.
 
 set -euo pipefail
+
+dist="${2:-build/dist}"
+case "${2:-}" in
+  '') ;;
+  /*) ;;
+  *) dist="$(pwd)/${dist}" ;;
+esac
 
 cd "$(dirname "$0")"
 # shellcheck source=versions.env
@@ -26,11 +37,11 @@ case "${1:-}" in
   mac-arm64)     goos='darwin'  goarch='arm64' exe='curl' ;;
   windows-amd64) goos='windows' goarch='amd64' exe='curl.exe' ;;
   windows-arm64) goos='windows' goarch='arm64' exe='curl.exe' ;;
-  *) echo "usage: test-binary.sh {linux-amd64|linux-arm64|mac-arm64|windows-amd64|windows-arm64}" >&2; exit 2 ;;
+  *) echo "usage: test-binary.sh {linux-amd64|linux-arm64|mac-arm64|windows-amd64|windows-arm64} [<directory>]" >&2; exit 2 ;;
 esac
 
 name="curl_${package_version}_${goos}_${goarch}"
-archive="build/dist/${name}.tar.gz"
+archive="${dist}/${name}.tar.gz"
 [ -f "$archive" ] || { echo "no archive to test: ${archive} (build it first)" >&2; exit 1; }
 
 work="$(mktemp -d)"
