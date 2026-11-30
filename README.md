@@ -130,7 +130,9 @@ no `gh`:
 ```sh
 cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github.com/farcloser/limen/\.github/workflows/limen-release-matrix\.yaml@'
+  --certificate-identity-regexp '^https://github.com/farcloser/limen/\.github/workflows/limen-release-matrix\.yaml@' \
+  --certificate-github-workflow-repository packcloser/curl \
+  --certificate-github-workflow-ref refs/tags/v<version>
 sha256sum -c --ignore-missing checksums.txt
 ```
 
