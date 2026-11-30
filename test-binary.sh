@@ -16,14 +16,14 @@
 
 set -euo pipefail
 
-dist="${2:-build/dist}"
-case "${2:-}" in
-  '') ;;
-  /*) ;;
-  *) dist="$(pwd)/${dist}" ;;
-esac
+# The directory given is the caller's, so it is resolved before the script
+# moves to its own; whatever an absolute path looks like on the host (D:/ on
+# windows), cd knows.
+given="${2:-}"
+[ -z "${given}" ] || given="$(cd "${given}" && pwd)"
 
 cd "$(dirname "$0")"
+dist="${given:-build/dist}"
 # shellcheck source=versions.env
 . ./versions.env
 curl_version="${CFW_PACKAGE%_*}"
