@@ -51,9 +51,12 @@ about curl-for-win's own scripts is listed, whole, in `UPSTREAM.md`.
 
 Tag `v<CURL_VERSION>` (or `v<CURL_VERSION>.<n>` for a rebuild without an
 upstream bump — a 4th segment, never a `-suffix`: semver sorts `X.Y.Z-1`
-*before* `X.Y.Z`). The release workflow builds/imports every leg, generates
-GitHub Artifact Attestations for every archive (aqua verifies these on
-install), and publishes with a `checksums.txt` for aqua's checksum pinning.
+*before* `X.Y.Z`). The release workflow is limen's matrix lane: it
+builds/imports every leg (`just release-build <leg>`), runs each archive's
+curl on a runner of its platform (`just release-smoke <leg>`), generates
+GitHub Artifact Attestations (aqua verifies these on install), and publishes
+with a `checksums.txt` for aqua's checksum pinning. Started by hand, it does
+all of that but publish.
 
 An archive is the same bytes whenever it is built from the same commit with
 the same tools (`archive.sh`: entries sorted, the commit's time, owner 0).
@@ -111,12 +114,14 @@ A release is the five archives, an SPDX SBOM beside each
 (`<archive>.sbom.json`), `checksums.txt` over those ten files, and
 `checksums.txt.sigstore.json`, cosign's keyless signature over it. Each
 archive, each SBOM and `checksums.txt` has a GitHub Artifact Attestation,
-signed by this repository's release workflow (the signature file has none:
-it is itself what vouches for `checksums.txt`). The same command covers the
-eleven:
+signed by limen's release lane, which this repository's release workflow
+calls (the signature file has none: it is itself what vouches for
+`checksums.txt`). The same command covers the eleven:
 
 ```sh
-gh attestation verify curl_<version>_linux_amd64.tar.gz --repo packcloser/curl
+gh attestation verify curl_<version>_linux_amd64.tar.gz --repo packcloser/curl \
+  --signer-workflow farcloser/limen/.github/workflows/limen-release-matrix.yaml \
+  --source-ref refs/tags/v<version>
 ```
 
 The keyless signature over `checksums.txt`, for a verifier with cosign and
@@ -125,7 +130,9 @@ no `gh`:
 ```sh
 cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github.com/packcloser/curl/\.github/workflows/release\.yaml@'
+  --certificate-identity-regexp '^https://github.com/farcloser/limen/\.github/workflows/limen-release-matrix\.yaml@' \
+  --certificate-github-workflow-repository packcloser/curl \
+  --certificate-github-workflow-ref refs/tags/v<version>
 sha256sum -c --ignore-missing checksums.txt
 ```
 
@@ -191,7 +198,7 @@ committed-pin belt to the attestation's suspenders.
     asset: checksums.txt
     algorithm: sha256
   github_artifact_attestations:
-    signer_workflow: packcloser/curl/.github/workflows/release.yaml
+    signer_workflow: farcloser/limen/.github/workflows/limen-release-matrix.yaml
   supported_envs:
     - darwin/arm64   # no darwin/amd64 — Intel Mac support was dropped
     - linux

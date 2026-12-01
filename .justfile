@@ -37,8 +37,10 @@ build-tools-test:
 # expected version, and does a TLS 1.3 handshake. Takes the leg (linux-amd64,
 # linux-arm64, mac-arm64, windows-amd64, windows-arm64) — it can only be run on
 # a matching runner, so CI executes it on each leg's own runner after building.
-test leg:
-    ./test-binary.sh {{ leg }}
+# The archive is read from build/dist, where the build recipes write it, or
+# from the directory given.
+test leg dir='build/dist':
+    ./test-binary.sh {{ leg }} {{ dir }}
 
 # Import + sigstore-verify the windows packages from curl-for-win, and
 # repackage them into this repo's release layout (see README).
@@ -53,35 +55,97 @@ build-windows:
 build-posix target:
     ./build-posix.sh {{ target }}
 
-# The release assets' companions, per limen's signing and provenance policy
-# (book/releasing.md): one SPDX JSON SBOM per archive by syft from the
-# toolset, checksums.txt over the archives and the SBOMs, and cosign's
-# keyless bundle over checksums.txt, signed with the workflow's OIDC identity
-# and logged in Rekor. The release workflow's publish job runs it on the
-# downloaded archives; a local run has no OIDC token and leaves checksums.txt
-# unsigned, saying so. The directory is one inside the repository (dist, or
-# under .build): the toolset's binaries resolve against the project's policy
-# from the working directory, and the recipe does not leave it.
-[doc('SBOM per archive, checksums.txt and its keyless cosign bundle, over a directory of archives')]
-release-assets dir:
+# The release lane is limen's (limen-release-matrix.yaml, book/releasing.md):
+# it asks the four recipes below what to build, where, and how to try it, and
+# goreleaser (.release-go.yaml) checksums, signs and publishes what they made.
+
+# What a release builds and on which runner, and what it then runs and where.
+# Given a version (the tag's, without its v), it first refuses one that does
+# not name the pinned curl. The windows leg imports both windows packages on
+# linux; each is run on a windows runner of its own architecture.
+[positional-arguments]
+release-plan *version:
     #!/usr/bin/env bash
     set -euo pipefail
-    dir='{{ dir }}'
-    shopt -s nullglob
-    archives=("$dir"/*.tar.gz)
-    [ "${#archives[@]}" -gt 0 ] || { echo "release-assets: no archive in $dir" >&2; exit 1; }
-    for archive in "${archives[@]}"; do
+    . ./versions.env
+    [ $# -eq 0 ] || ./package-version.sh "${CFW_PACKAGE%_*}" "$1" >&2
+    cat <<'PLAN'
+    {
+      "build": [
+        {"leg": "linux-amd64", "runner": "ubuntu-24.04"},
+        {"leg": "linux-arm64", "runner": "ubuntu-24.04-arm"},
+        {"leg": "mac-arm64", "runner": "macos-15"},
+        {"leg": "windows", "runner": "ubuntu-24.04"}
+      ],
+      "smoke": [
+        {"leg": "linux-amd64", "runner": "ubuntu-24.04"},
+        {"leg": "linux-arm64", "runner": "ubuntu-24.04-arm"},
+        {"leg": "mac-arm64", "runner": "macos-15"},
+        {"leg": "windows-amd64", "runner": "windows-2025"},
+        {"leg": "windows-arm64", "runner": "windows-11-arm"}
+      ]
+    }
+    PLAN
+
+# Build one leg of a release and write its archives under .build/assets/,
+# each with its SBOM beside it: an SPDX JSON document by syft from the
+# toolset, as limen's signing and provenance policy asks. The archives carry
+# the version given, the pinned curl's when none is (a dry run).
+[positional-arguments]
+release-build leg *version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    leg="$1"
+    [ -z "${2:-}" ] || export PACKAGE_VERSION="$2"
+    rm -rf build/dist
+    case "${leg}" in
+        windows) just build-windows ;;
+        linux-amd64 | linux-arm64 | mac-arm64) just build-posix "${leg}" ;;
+        *) echo "release-build: no such leg: ${leg}" >&2; exit 2 ;;
+    esac
+    mkdir -p "${LIMEN_BUILD}/assets"
+    for archive in build/dist/*.tar.gz; do
+        name=${archive##*/}
+        mv "${archive}" "${LIMEN_BUILD}/assets/${name}"
         SYFT_CHECK_FOR_APP_UPDATE=false SYFT_FILE_METADATA_CATALOGER_ENABLED=true \
-            syft scan "file:$archive" --source-name "$(basename "$archive")" -o "spdx-json=$archive.sbom.json"
+            syft scan "file:${LIMEN_BUILD}/assets/${name}" --source-name "${name}" -o "spdx-json=${LIMEN_BUILD}/assets/${name}.sbom.json"
     done
-    names=()
-    for f in "$dir"/*.tar.gz "$dir"/*.sbom.json; do names+=("$(basename "$f")"); done
-    (cd "$dir" && sha256sum -- "${names[@]}" > checksums.txt)
-    if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
-        cosign sign-blob --yes --bundle "$dir/checksums.txt.sigstore.json" "$dir/checksums.txt"
-    else
-        echo "release-assets: no OIDC token, $dir/checksums.txt is not signed (a local run)"
-    fi
+
+# Run what a release's build legs made, gathered under .build/assets/, on
+# this runner: the leg names the platform whose archive `test` unpacks and
+# runs.
+[positional-arguments]
+release-smoke leg *version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -z "${2:-}" ] || export PACKAGE_VERSION="$2"
+    ./test-binary.sh "$1" "${LIMEN_BUILD}/assets"
+
+# goreleaser's before hook: what it is handed is the whole release and
+# nothing else, an archive for every platform, each with an SBOM that names
+# it. A dry run's version is goreleaser's snapshot one, and its archives carry
+# the pinned curl's.
+[positional-arguments]
+verify-assets version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    fail() { echo "verify-assets: $*" >&2; exit 1; }
+    . ./versions.env
+    version="$1"
+    [ "${version}" != 0.0.0-dev ] || version="${CFW_PACKAGE%_*}"
+    ./package-version.sh "${CFW_PACKAGE%_*}" "${version}"
+    want=0
+    for platform in linux_amd64 linux_arm64 darwin_arm64 windows_amd64 windows_arm64; do
+        archive="${LIMEN_BUILD}/assets/curl_${version}_${platform}.tar.gz"
+        [ -s "${archive}" ] || fail "${archive##*/} is missing"
+        [ -s "${archive}.sbom.json" ] || fail "${archive##*/}.sbom.json is missing"
+        [ "$(jq -r .name "${archive}.sbom.json")" = "${archive##*/}" ] ||
+            fail "${archive##*/}.sbom.json is not an SBOM of ${archive##*/}"
+        want=$((want + 2))
+    done
+    count=$(find "${LIMEN_BUILD}/assets" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')
+    [ "${count}" = "${want}" ] || fail ".build/assets holds ${count} entries, want ${want}: the archives and their SBOMs"
+    echo "verify-assets: ${want} assets, the whole release"
 
 # --- added by limen fix: the recipe the security workflow runs ---
 security: do::security::default

@@ -9,10 +9,21 @@
 # reports x86_64 under emulation, which would silently test the amd64 binary
 # and leave arm64 unexercised. CI runs this on the leg's own runner right
 # after building it, so the archive is native and executable there.
+#
+#   test-binary.sh <leg> [<directory>]
+# The archive is read from the directory given, build/dist by default, where
+# the build scripts write it. A relative one is the caller's.
 
 set -euo pipefail
 
+# The directory given is the caller's, so it is resolved before the script
+# moves to its own; whatever an absolute path looks like on the host (D:/ on
+# windows), cd knows.
+given="${2:-}"
+[ -z "${given}" ] || given="$(cd "${given}" && pwd)"
+
 cd "$(dirname "$0")"
+dist="${given:-build/dist}"
 # shellcheck source=versions.env
 . ./versions.env
 curl_version="${CFW_PACKAGE%_*}"
@@ -26,11 +37,11 @@ case "${1:-}" in
   mac-arm64)     goos='darwin'  goarch='arm64' exe='curl' ;;
   windows-amd64) goos='windows' goarch='amd64' exe='curl.exe' ;;
   windows-arm64) goos='windows' goarch='arm64' exe='curl.exe' ;;
-  *) echo "usage: test-binary.sh {linux-amd64|linux-arm64|mac-arm64|windows-amd64|windows-arm64}" >&2; exit 2 ;;
+  *) echo "usage: test-binary.sh {linux-amd64|linux-arm64|mac-arm64|windows-amd64|windows-arm64} [<directory>]" >&2; exit 2 ;;
 esac
 
 name="curl_${package_version}_${goos}_${goarch}"
-archive="build/dist/${name}.tar.gz"
+archive="${dist}/${name}.tar.gz"
 [ -f "$archive" ] || { echo "no archive to test: ${archive} (build it first)" >&2; exit 1; }
 
 work="$(mktemp -d)"
@@ -89,14 +100,19 @@ manifest="${work}/${name}/BUILD-MANIFEST.txt"
 [ -s "${manifest}" ] || { echo "no BUILD-MANIFEST.txt in the archive" >&2; exit 1; }
 [ -s "${work}/${name}/COPYING.txt" ] || { echo "no COPYING.txt in the archive" >&2; exit 1; }
 libraries=0
+# Listed first, read after: a process substitution hides its command's
+# status, and on a cold windows-arm64 runner handed this loop nothing at
+# all, one time in twenty, with no error.
+listed=$(./licences.sh --libraries "${manifest}")
 while read -r library; do
+  [ -n "${library}" ] || continue
   found=''
   for file in "${work}/${name}/licenses/${library}"/*; do
     [ -s "${file}" ] && found=1
   done
   [ -n "${found}" ] || { echo "the archive links ${library} and carries no licence for it" >&2; exit 1; }
   libraries=$((libraries + 1))
-done < <(./licences.sh --libraries "${manifest}")
+done <<< "${listed}"
 [ "${libraries}" -gt 0 ] || { echo "the archive's manifest names no library" >&2; exit 1; }
 # musl, which a static linux curl holds whole and the manifest names as a
 # tool: its own COPYRIGHT is in the archive wherever the manifest has it, and
@@ -119,10 +135,12 @@ fi
 notices="${work}/${name}/licenses/NOTICES"
 [ -s "${notices}" ] || { echo "no licenses/NOTICES in the archive" >&2; exit 1; }
 parts=0
+listed2=$(./archive-notices.sh --parts "${manifest}")
 while read -r part; do
+  [ -n "${part}" ] || continue
   grep -qxF -- "${part}" "${notices}" || { echo "NOTICES has no part for ${part}" >&2; exit 1; }
   parts=$((parts + 1))
-done < <(./archive-notices.sh --parts "${manifest}")
+done <<< "${listed2}"
 [ "${parts}" -gt 0 ] || { echo "the manifest names no library with a source to read" >&2; exit 1; }
 # And what the binary itself reports linking is in that manifest: its TLS
 # library, by the name curl prints.

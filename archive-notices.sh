@@ -60,12 +60,18 @@ part() {
 }
 
 if [ "${1:-}" = --parts ]; then
+  # Listed first, read after: a process substitution hides its command's
+  # status, and on a cold windows-arm64 runner handed this loop nothing at
+  # all, one time in twenty, with no error.
+  listed=$(libraries "${2:?a BUILD-MANIFEST.txt}")
+  [ -n "${listed}" ] || { echo "archive-notices.sh: the manifest names no library" >&2; exit 1; }
   while read -r name _ _; do
+    [ -n "${name}" ] || continue
     dirs=$(directories_of "${name}")
     [ -n "${dirs}" ] || { echo "archive-notices.sh: no directories known for ${name}" >&2; exit 1; }
     [ "${dirs}" != - ] || continue
     for dir in ${dirs}; do part "${name}" "${dir}"; done
-  done < <(libraries "${2:?a BUILD-MANIFEST.txt}")
+  done <<< "${listed}"
   exit 0
 fi
 
@@ -92,7 +98,10 @@ pinned() {
 }
 
 pairs=()
+listed2=$(libraries "${manifest}")
+[ -n "${listed2}" ] || { echo "archive-notices.sh: the manifest names no library" >&2; exit 1; }
 while read -r name version url; do
+  [ -n "${name}" ] || continue
   dirs=$(directories_of "${name}")
   [ -n "${dirs}" ] || { echo "archive-notices.sh: the package links ${name}, and this script does not know which of its directories to read" >&2; exit 1; }
   [ "${dirs}" != - ] || continue
@@ -122,7 +131,7 @@ while read -r name version url; do
     libpsl) pairs+=("Chromium, of which libpsl compiles a part:${tree}/src/LICENSE.chromium" "musl, from which libpsl takes a function:notices/musl") ;;
     *) ;;
   esac
-done < <(libraries "${manifest}")
+done <<< "${listed2}"
 [ "${#pairs[@]}" -gt 0 ] || { echo "archive-notices.sh: ${manifest} names no library" >&2; exit 1; }
 
 mkdir -p "${to}/licenses"
