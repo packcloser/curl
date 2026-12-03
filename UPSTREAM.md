@@ -4,45 +4,30 @@ Repackaging of <https://github.com/curl/curl-for-win> (`main`), the curl project
 reproducible-build system. The windows legs import its official packages; the posix legs
 run its build system at the commit below.
 
-- Built from: [`55ebdc0`](https://github.com/curl/curl-for-win/commit/55ebdc042cc1c8dca6f1953ae128a2abec0d3db6), curl-for-win 8.23.0_10, committed 2026-11-24 (`CFW_COMMIT` in `versions.env`); its `_versions.sh` has `_REV` 10
-- Reviewed through: the same commit, audited 2026-11-24. The 47 commits since `f21b050`:
-  - `_versions.sh`: zstd 1.5.7 to 1.6.0, with its hash; curl stays 8.23.0, and so does every
-    other library the curl links. zstd's changelog for 1.6.0 opens with its fixes to
-    decompression: malformed data that exposed uninitialized memory, reads and writes out of
-    bounds, uses after free. The root certificates: `CERTDATA_VER_` from 2026-11-05 (`30e59d4`)
-    to 2026-11-13 (`8c60e75`), so the set of roots a linux consumer trusts moved again
-    (`CURL_CA_EMBED`). llvm-mingw, which builds the windows packages, from 20261104 to
-    20261117: its MinGW-w64 runtime is mingw-w64 at `41eb042`, where it was `ee9bd87`, and
-    the runtime's notice is byte for byte the same at both (`notices/`, under the release's
-    name).
-  - `_dl.sh`: zstd comes from `github.com/meta/zstd`, the repository `facebook/zstd` now
-    redirects to; the signing key it is checked against is the same.
-  - `zstd.sh`, `zstd.patch`: the patch is gone, zstd 1.6.0 having what it carried (C++ is no
-    longer required to configure the library). `ZSTD_LEGACY_SUPPORT=OFF` is no longer passed,
-    the legacy formats being off by default in 1.6.0; the assembler gets the C flags
-    (`CMAKE_ASM_FLAGS`) and the global assembler options, with `--no-warn-unused-cli` on
-    trixie and `-Wno-unused-cli` elsewhere, as `curl.sh` has them.
-  - `_sign-pkg-minisign.sh`: a seventh `bsd|mac)` stat site, the package's timestamp for a
-    signature that comes out the same twice. It runs with a minisign key, which no build here
-    has, and is patched with the other six.
-  - `_build.sh`: `_ROOT`, the build's root, is exported; `-fno-semantic-interposition` and
-    `-Wl,-Bsymbolic` for gcc builds of linux as for clang ones (the builds here are clang's);
-    the gcc install root workaround for arm64 covers clang 23 (glibc builds, not built here).
-  - `curl.sh`, `trurl.sh`: the map files lose the build root (`CW_MAP`, off for a `main`
-    config such as the ones built here); `wcurl.bat` takes the reference timestamp (windows).
-  - `libressl.sh`: `CMAKE_ASM_FLAGS` and `CMAKE_C_FLAGS` in the other order, the same values.
-  - `certdata.sh`: the licence link beside the CA bundle's source is `https://mozilla.org/MPL/2.0/`.
-  - `_ci-linux-debian.sh` (not run here, mirrored below): the default clang goes from 22 to
-    23, and OpenSSL builds install `linux-libc-dev` where they installed the kernel headers
-    by architecture; the package set `build-posix-container.sh` installs is unchanged. The
-    linux legs here still compile with the LLVM 22 release `pins.yaml` holds.
-  - The rest is BoringSSL, AWS-LC, OpenSSL and its patches, osslsigncode, `_bumper.sh`,
-    `_peclean.py` (windows), a comment in `_sign-pkg-ssh.sh`, the version in their README's
-    example commands, the debian images of their own CI and their workflows.
+- Built from: [`3f269f9`](https://github.com/curl/curl-for-win/commit/3f269f969767211dc3d14ec5b9bfc23b0e81f687), curl-for-win 8.23.0_11, committed 2026-12-03 (`CFW_COMMIT` in `versions.env`); its `_versions.sh` has `_REV` 11
+- Reviewed through: the same commit, audited 2026-12-03. The 16 commits since `55ebdc0`:
+  - `_versions.sh`: llvm-mingw, which builds the windows packages, from 20261117 to 20261202
+    (LLVM 23.1.7), with its hashes: its MinGW-w64 runtime is mingw-w64 at `44440ea`, where it
+    was `41eb042`, and the runtime's notice is byte for byte the same at both (`notices/`,
+    under the release's name). curl stays 8.23.0, and so does every library the curl links:
+    this revision changes the windows packages by their compiler and runtime, and nothing in
+    what the linux and mac legs build. OpenSSL 4.1.0 to 4.1.1, a security release, and age
+    1.3.2 to 1.4.0: the curl here links LibreSSL, and age decrypts upstream's signing keys.
+  - `_sign-pkg-cosign.sh`: the packages are signed with `ecdsa-sha2-512-nistp521` where the
+    cosign that signs supports it, and `--new-bundle-format=true` is no longer passed. The
+    key is the same, and both 8.23.0_11 packages verify against the vendored one.
+  - `openssl.sh`, `openssl.patch` and its two links: the patch is gone, OpenSSL 4.1.1 having
+    what it carried, and the build flags handling for 4.1.0 covers 4.1.x. The `bsd|mac)` stat
+    site in `openssl.sh` is where it was. OpenSSL is not built here.
+  - `id-curl-for-win-sign.id`, `id-curl-for-win-sign.key.asc`, `gen-keys/`, their README:
+    the OpenSSH signature of a package is made with a new key, `mldsa44-ed25519` where it was
+    `ed25519`. Nothing here reads that signature: the packages are verified by cosign.
+  - The rest is `gen-keys/mk-cert-code.sh` (the code signing certificate's generation),
+    their workflows and `appveyor.yml`.
 
-  The six earlier `bsd|mac)` stat sites and the five `mac) rm -f -P` sites below are where
-  they were, and `cosign.pub.asc` is unchanged, the same key as the one in their README at
-  this commit. Earlier audits: 2026-11-14 at `f21b050`, 2026-10-18 at `f478a7c`, 2026-10-05
+  The seven `bsd|mac)` stat sites and the five `mac) rm -f -P` sites below are where they
+  were, and `cosign.pub.asc` is unchanged. Earlier audits: 2026-11-24 at `55ebdc0`,
+  2026-11-14 at `f21b050`, 2026-10-18 at `f478a7c`, 2026-10-05
   ([#41](https://github.com/packcloser/curl/pull/41)).
 
 A bump of `CFW_COMMIT` re-audits curl-for-win's scripts and every entry below; nothing

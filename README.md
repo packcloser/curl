@@ -104,7 +104,7 @@ same on every platform:
   day curl-for-win pinned them and move only with a release of this
   repository: the linux archive's `BUILD-MANIFEST.txt` gives that day and
   the exact file on its `certdata` line (2026-11-13 at curl-for-win
-  8.23.0_10). Their licence, MPL 2.0, is in the archive as curl-for-win's
+  8.23.0_11). Their licence, MPL 2.0, is in the archive as curl-for-win's
   package carries it, `licenses/certdata/LICENSE.desktop`, a link to the
   text.
 
@@ -153,10 +153,11 @@ re-auditing the scripts and re-cross-checking the key — never automated).
 windows legs import; `CFW_COMMIT` is the curl-for-win commit whose scripts the
 linux and mac legs build with, and its `_versions.sh` names curl and every
 library. A new curl version is a new commit, and so is a new package revision
-of the same curl: each revision since the first is a library bump (8.23.0_1
-to 8.23.0_9 moved LibreSSL, nghttp2, nghttp3, ngtcp2 and brotli). `CFW_PACKAGE`
-moved alone would release a windows curl on the new libraries and a linux and
-mac curl on the old ones, under one version.
+of the same curl: each revision since the first is a bump of a library or of
+the toolchain that builds the windows packages (8.23.0_1 to 8.23.0_10 moved
+LibreSSL, nghttp2, nghttp3, ngtcp2, brotli and zstd; 8.23.0_11 moved
+llvm-mingw). `CFW_PACKAGE` moved alone would release a windows curl on the new
+libraries and a linux and mac curl on the old ones, under one version.
 
 So Renovate's pull request, which moves `CFW_PACKAGE` alone, is the notice of
 a bump and never the bump: its linux and mac legs are red by construction.
