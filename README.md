@@ -161,7 +161,9 @@ libraries and a linux and mac curl on the old ones, under one version.
 
 So Renovate's pull request, which moves `CFW_PACKAGE` alone, is the notice of
 a bump and never the bump: its linux and mac legs are red by construction.
-`check-dependencies.sh` holds each package those legs build to the windows
+`build-posix.sh` refuses a `CFW_COMMIT` whose `_versions.sh` has another
+revision than the package's as `_REV`, whatever the revision moved.
+`check-dependencies.sh` then holds each package those legs build to the windows
 package's `BUILD-MANIFEST.txt` and fails on a library at another version, as
 the collection by version glob fails on another curl. The bump is a pull
 request that moves both lines, `CFW_COMMIT` to the commit that built the

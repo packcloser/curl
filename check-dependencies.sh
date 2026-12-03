@@ -8,9 +8,11 @@
 # The windows legs import curl-for-win's package at CFW_PACKAGE; the posix
 # legs build with curl-for-win's scripts at CFW_COMMIT, whose _versions.sh
 # names the libraries. The two pins are separate lines of versions.env, and
-# every package revision since the first of a curl version is a library bump:
-# CFW_PACKAGE moved alone gives a windows curl on the new libraries and a
-# posix one on the old, under one version. This fails that build.
+# a package revision after the first of a curl version is most often a library
+# bump: CFW_PACKAGE moved alone gives a windows curl on the new libraries and
+# a posix one on the old, under one version. This fails that build. A revision
+# that moves no library passes here and is stopped by build-posix.sh, which
+# holds CFW_COMMIT to the package's revision.
 #
 # Without a second argument the windows package's manifest is fetched from
 # curl.se and verified as import-windows.sh verifies the package.

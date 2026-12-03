@@ -119,6 +119,17 @@ if [ ! -d "$work" ]; then
 fi
 git -C "$work" checkout --quiet "$CFW_COMMIT"
 
+# The commit is the one that built CFW_PACKAGE: its _versions.sh carries the
+# package's revision as _REV's default. check-dependencies.sh cannot hold
+# this, since a revision may move no library the curl links (a new toolchain
+# for the windows packages): CFW_PACKAGE moved alone then passes it.
+# shellcheck disable=SC2016 # the sed pattern is upstream's line, read as text
+cfw_commit_rev=$(git -C "$work" show "${CFW_COMMIT}:_versions.sh" | sed -n 's/^export _REV="\${CW_REVISION:-\([0-9][0-9]*\)}"$/\1/p')
+if [ "$cfw_commit_rev" != "$CFW_REV" ]; then
+  echo "curl-for-win ${CFW_COMMIT} builds revision '${cfw_commit_rev}' (_REV in its _versions.sh) and CFW_PACKAGE is ${CFW_PACKAGE}: the two pins move together" >&2
+  exit 1
+fi
+
 # curl-for-win picks stat's flags by uname (BSD `stat -f` on macOS), while the
 # hermetic PATH's coreutils are GNU on every platform. Send macOS down the GNU
 # branch of its seven `bsd|mac)` stat cases. The files are restored first so a
