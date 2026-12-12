@@ -4,30 +4,39 @@ Repackaging of <https://github.com/curl/curl-for-win> (`main`), the curl project
 reproducible-build system. The windows legs import its official packages; the posix legs
 run its build system at the commit below.
 
-- Built from: [`3f269f9`](https://github.com/curl/curl-for-win/commit/3f269f969767211dc3d14ec5b9bfc23b0e81f687), curl-for-win 8.23.0_11, committed 2026-12-03 (`CFW_COMMIT` in `versions.env`); its `_versions.sh` has `_REV` 11
-- Reviewed through: the same commit, audited 2026-12-03. The 16 commits since `55ebdc0`:
-  - `_versions.sh`: llvm-mingw, which builds the windows packages, from 20261117 to 20261202
-    (LLVM 23.1.7), with its hashes: its MinGW-w64 runtime is mingw-w64 at `44440ea`, where it
-    was `41eb042`, and the runtime's notice is byte for byte the same at both (`notices/`,
-    under the release's name). curl stays 8.23.0, and so does every library the curl links:
-    this revision changes the windows packages by their compiler and runtime, and nothing in
-    what the linux and mac legs build. OpenSSL 4.1.0 to 4.1.1, a security release, and age
-    1.3.2 to 1.4.0: the curl here links LibreSSL, and age decrypts upstream's signing keys.
-  - `_sign-pkg-cosign.sh`: the packages are signed with `ecdsa-sha2-512-nistp521` where the
-    cosign that signs supports it, and `--new-bundle-format=true` is no longer passed. The
-    key is the same, and both 8.23.0_11 packages verify against the vendored one.
-  - `openssl.sh`, `openssl.patch` and its two links: the patch is gone, OpenSSL 4.1.1 having
-    what it carried, and the build flags handling for 4.1.0 covers 4.1.x. The `bsd|mac)` stat
-    site in `openssl.sh` is where it was. OpenSSL is not built here.
-  - `id-curl-for-win-sign.id`, `id-curl-for-win-sign.key.asc`, `gen-keys/`, their README:
-    the OpenSSH signature of a package is made with a new key, `mldsa44-ed25519` where it was
-    `ed25519`. Nothing here reads that signature: the packages are verified by cosign.
-  - The rest is `gen-keys/mk-cert-code.sh` (the code signing certificate's generation),
-    their workflows and `appveyor.yml`.
+- Built from: [`a9cbd15`](https://github.com/curl/curl-for-win/commit/a9cbd15622483415975c44449838260bb8e6a84b), curl-for-win 8.24.0_1, committed 2026-12-09 (`CFW_COMMIT` in `versions.env`); its `_versions.sh` has `_REV` 1
+- Reviewed through: the same commit, audited 2026-12-12. The 30 commits since `3f269f9`:
+  - `_versions.sh`: curl from 8.23.0 to 8.24.0, with its hash, and `_REV` back to 1. The
+    public suffix list moves from 2026-10-16 to 2026-12-08; no other library the curl
+    links moves, and llvm-mingw stays 20261202. Their Alpine image moves to 3.25.0: the
+    linux legs here build in this repository's own image. cosign 3.1.6 and minisign 2.0.1
+    are pinned, with hashes, for the signing below.
+  - `curl.patch` and `curl.test.patch` are gone: the patch was to `scripts/mk-ca-bundle.pl`
+    and `lib/vtls/openssl.c`, and curl 8.24.0 is built as released.
+  - `_build.sh`: on linux, a cosign and a minisign are downloaded, by pinned hash, when the
+    one installed cannot sign as upstream now signs. Both are under a test for upstream's
+    signing secrets (`COSIGN_AGE_PASS`, `MINISIGN_AGE_PASS`), which no build here has:
+    nothing is downloaded here. The minisign key read is `minisign2.key`.
+  - `_sign-pkg-cosign.sh`: `ecdsa-sha2-512-nistp521` is passed always, where it was passed
+    when the cosign that signs supported it. The key is the same, and both 8.24.0_1
+    packages verify against the vendored one.
+  - `_sign-pkg-minisign.sh`, `minisign2.pub`, `minisign2.key.asc`, `gen-keys/`: the minisign
+    signature is made with a new key and a new minisign (SLH-DSA), and is published as
+    `.minisig2`. `deploy.key.asc`, `sign-pkg.gpg.asc` and `sign-pkg-public.asc`: the deploy
+    key and the GPG key that signs packages are new. Nothing here reads a minisign or a GPG
+    signature: the packages are verified by cosign.
+  - `_dl.sh`: LibreSSL is fetched from `cdn.openbsd.org`, where it was `ftp.openbsd.org`,
+    held to the same keys; the list of what upstream watches gains the cosign and minisign
+    above.
+  - `openssl.sh`: a flag for windows is gone. OpenSSL is not built here.
+  - Across `_build.sh`, `_dl.sh`, `curl.sh` and `libssh2.sh`: `grep -q` and `grep -m1` are
+    written as a redirection and a `head`, for a shellcheck warning. What each test decides
+    is what it decided.
+  - The rest is their README, their workflows and `appveyor.yml`.
 
   The seven `bsd|mac)` stat sites and the five `mac) rm -f -P` sites below are where they
-  were, and `cosign.pub.asc` is unchanged. Earlier audits: 2026-11-24 at `55ebdc0`,
-  2026-11-14 at `f21b050`, 2026-10-18 at `f478a7c`, 2026-10-05
+  were, and `cosign.pub.asc` is unchanged. Earlier audits: 2026-12-03 at `3f269f9`,
+  2026-11-24 at `55ebdc0`, 2026-11-14 at `f21b050`, 2026-10-18 at `f478a7c`, 2026-10-05
   ([#41](https://github.com/packcloser/curl/pull/41)).
 
 A bump of `CFW_COMMIT` re-audits curl-for-win's scripts and every entry below; nothing
