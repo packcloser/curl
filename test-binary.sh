@@ -50,10 +50,12 @@ tar -xzf "$archive" -C "$work"
 bin="${work}/${name}/${exe}"
 chmod +x "$bin" 2>/dev/null || true
 
-echo "› $("$bin" --version | head -n1)"
+reported="$("$bin" --version)"
+banner="${reported%%$'\n'*}"
+echo "› ${banner}"
 
 # 1. Right tool, right version (trailing space pins the exact version, not a prefix).
-"$bin" --version | head -n1 | grep -qF "curl ${curl_version} " \
+grep -qF "curl ${curl_version} " <<< "${banner}" \
   || { echo "version mismatch (want ${curl_version})" >&2; exit 1; }
 
 # 2. TLS 1.3 — this repository's whole reason for existing. --tlsv1.3 sets the FLOOR,
@@ -86,7 +88,7 @@ case "$goos" in
   *)
     feature='NativeCA'
     [ "$goos" != darwin ] || feature='AppleSecTrust'
-    "$bin" --version | grep -q "^Features:.* ${feature}" || { echo "curl does not report ${feature}: revisit the README's account of what it trusts" >&2; exit 1; }
+    grep -q "^Features:.* ${feature}" <<< "${reported}" || { echo "curl does not report ${feature}: revisit the README's account of what it trusts" >&2; exit 1; }
     [ "$embedded" -eq 0 ] || { echo "the ${goos} curl embeds ${embedded} root certificates, the README says none" >&2; exit 1; }
     ! grep -q '^certdata ' "${work}/${name}/BUILD-MANIFEST.txt" || { echo "the ${goos} manifest has a certdata line, the README says no roots are embedded" >&2; exit 1; }
     ;;
@@ -144,7 +146,7 @@ done <<< "${listed2}"
 [ "${parts}" -gt 0 ] || { echo "the manifest names no library with a source to read" >&2; exit 1; }
 # And what the binary itself reports linking is in that manifest: its TLS
 # library, by the name curl prints.
-"$bin" --version | head -n1 | grep -q 'LibreSSL/' || { echo "curl no longer reports LibreSSL: revisit this check" >&2; exit 1; }
+grep -q 'LibreSSL/' <<< "${banner}" || { echo "curl no longer reports LibreSSL: revisit this check" >&2; exit 1; }
 grep -q '^libressl ' "${manifest}" || { echo "the manifest does not name libressl, which curl reports linking" >&2; exit 1; }
 
 echo "✓ smoke ${1}: curl ${curl_version} runs · version OK · TLS 1.3 OK · ${libraries} libraries, each with its licence"
