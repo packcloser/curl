@@ -18,18 +18,18 @@ pins:
     extract-version: ^llvmorg-(?<version>[0-9]+\.[0-9]+\.[0-9]+)$
     version: 22.1.8
     url: https://github.com/llvm/llvm-project/releases/download/llvmorg-${version}/LLVM-${version}-Linux-X64.tar.xz
-    verify: github-attestation llvm/llvm-project llvm/llvm-project/.github/workflows/release-binaries.yml
+    verify: github-attestation llvm/llvm-project llvm/llvm-project/.github/workflows/release-binaries.yml refs/tags/llvmorg-${version}
     digest:
       version: 22.1.8
-      source: a0facab7b4fa720eb39bdc0c20ba71fb3790446a0eb2ff251d7b34a797278c00
+      source: 79dcb07b2ce7c8c7d182a81a62e78bcafe875f33d2fc53e369140b9de74abcab
       sha256: df0e1ecf16caf3489a272a5eea4eec9b0d82878f6477fa309504f918a0006384
   - name: llvm-linux-arm64
     renovate: github-releases llvm/llvm-project
     extract-version: ^llvmorg-(?<version>[0-9]+\.[0-9]+\.[0-9]+)$
     version: 22.1.8
     url: https://github.com/llvm/llvm-project/releases/download/llvmorg-${version}/LLVM-${version}-Linux-ARM64.tar.xz
-    verify: github-attestation llvm/llvm-project llvm/llvm-project/.github/workflows/release-binaries.yml
+    verify: github-attestation llvm/llvm-project llvm/llvm-project/.github/workflows/release-binaries.yml refs/tags/llvmorg-${version}
     digest:
       version: 22.1.8
-      source: 8636f8929c9d2d358b161a6c807e54d90da1c04924c52682389c766fba3343f2
+      source: 7ae63635ce2b5e5861858935c110ee40ac564d23708c2323d8d020e179ff0b7f
       sha256: 805efad2bb91cb4967fa569e0881d10c0f69c04461cf671cccbae19f547acc34
