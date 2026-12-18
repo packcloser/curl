@@ -4,40 +4,52 @@ Repackaging of <https://github.com/curl/curl-for-win> (`main`), the curl project
 reproducible-build system. The windows legs import its official packages; the posix legs
 run its build system at the commit below.
 
-- Built from: [`a9cbd15`](https://github.com/curl/curl-for-win/commit/a9cbd15622483415975c44449838260bb8e6a84b), curl-for-win 8.24.0_1, committed 2026-12-09 (`CFW_COMMIT` in `versions.env`); its `_versions.sh` has `_REV` 1
-- Reviewed through: the same commit, audited 2026-12-12. The 30 commits since `3f269f9`:
-  - `_versions.sh`: curl from 8.23.0 to 8.24.0, with its hash, and `_REV` back to 1. The
-    public suffix list moves from 2026-10-16 to 2026-12-08; no other library the curl
-    links moves, and llvm-mingw stays 20261202. Their Alpine image moves to 3.25.0: the
-    linux legs here build in this repository's own image. cosign 3.1.6 and minisign 2.0.1
-    are pinned, with hashes, for the signing below.
-  - `curl.patch` and `curl.test.patch` are gone: the patch was to `scripts/mk-ca-bundle.pl`
-    and `lib/vtls/openssl.c`, and curl 8.24.0 is built as released.
-  - `_build.sh`: on linux, a cosign and a minisign are downloaded, by pinned hash, when the
-    one installed cannot sign as upstream now signs. Both are under a test for upstream's
-    signing secrets (`COSIGN_AGE_PASS`, `MINISIGN_AGE_PASS`), which no build here has:
-    nothing is downloaded here. The minisign key read is `minisign2.key`.
-  - `_sign-pkg-cosign.sh`: `ecdsa-sha2-512-nistp521` is passed always, where it was passed
-    when the cosign that signs supported it. The key is the same, and both 8.24.0_1
-    packages verify against the vendored one.
-  - `_sign-pkg-minisign.sh`, `minisign2.pub`, `minisign2.key.asc`, `gen-keys/`: the minisign
-    signature is made with a new key and a new minisign (SLH-DSA), and is published as
-    `.minisig2`. `deploy.key.asc`, `sign-pkg.gpg.asc` and `sign-pkg-public.asc`: the deploy
-    key and the GPG key that signs packages are new. Nothing here reads a minisign or a GPG
-    signature: the packages are verified by cosign.
-  - `_dl.sh`: LibreSSL is fetched from `cdn.openbsd.org`, where it was `ftp.openbsd.org`,
-    held to the same keys; the list of what upstream watches gains the cosign and minisign
-    above.
-  - `openssl.sh`: a flag for windows is gone. OpenSSL is not built here.
-  - Across `_build.sh`, `_dl.sh`, `curl.sh` and `libssh2.sh`: `grep -q` and `grep -m1` are
-    written as a redirection and a `head`, for a shellcheck warning. What each test decides
-    is what it decided.
-  - The rest is their README, their workflows and `appveyor.yml`.
+- Built from: [`38aaf3f`](https://github.com/curl/curl-for-win/commit/38aaf3f9fb4235793e4ab5810b080ea58bc58f23), curl-for-win 8.24.0_2, committed 2026-12-18 (`CFW_COMMIT` in `versions.env`); its `_versions.sh` has `_REV` 2
+- Reviewed through: the same commit, audited 2026-12-18. The 57 commits since `a9cbd15`:
+  - `_versions.sh`: `_REV` 2. trurl from 0.16.1 to 0.16.2, a tool the packages here do
+    not carry. Mozilla's roots (`certdata`) from 2026-11-13 to 2026-12-16: the linux curl
+    embeds them, so the linux archives change by their roots. llvm-mingw, which builds the
+    windows packages, from 20261202 to 20261215: its MinGW-w64 runtime is mingw-w64 at
+    `6bbf64c`, where it was `44440ea`, and the runtime's notice is byte for byte the same
+    at both (`notices/`, under the release's name). BoringSSL and AWS-LC move: the curl
+    here links LibreSSL. curl stays 8.24.0, and so does every library it links.
+  - `_build.sh`, `curl.sh`, `libressl.sh`: a binary's strings are read with `llvm-strings`
+    where the compiler is LLVM and not Apple's, and with `strings` elsewhere. `curl.sh`
+    reads them to stop a build whose binary carries the build's own path, in an `if` under
+    `pipefail`: a build with no `llvm-strings` passes that check without having read
+    anything, and so does one whose `llvm-strings` cannot start. The linux legs here
+    unpack a selection of the pinned LLVM release: `build-posix.sh` now selects
+    `llvm-strings`, and `build-posix-container.sh` runs it before `_build.sh`, so a
+    toolchain whose tool is missing or does not run in the image stops the build. The mac
+    leg keeps `strings`.
+  - `_build.sh`, `curl.sh`: `CW_PDB`, off unless set, builds a `libcurl.pdb` for windows.
+    A workaround for riscv64 with glibc is rewritten, a windows binary is run under wine on
+    an aarch64 host, and the warning for a missing osslsigncode, a windows tool, tests
+    `SIGN_CODE_AGE_PASS`: none is a config built here. `curl.sh` copies its two `.map`
+    files, written with `CW_MAP`, which is off for a `main` config, in the other order.
+  - `curl.sh`: `CURL_DISABLE_LDAPS` is no longer passed with `CURL_DISABLE_LDAP` in the
+    configs that disable LDAP, which are not the one built here. The test call of a windows
+    curl on a linux host is given the host's CA bundle.
+  - `trurl.sh`, `trurl-gnumake.sh`: trurl 0.16.2 is built with CMake as its other releases
+    were, and the GNU make build 0.16.1 needed is gone.
+  - `_sign-pkg-pgp4.sh` (was `_sign-pkg.sh`), `_sign-pkg-pgp6.sh`, `sign-pkg-key.pgp4.asc`
+    (was `sign-pkg.gpg.asc`), `sign-pkg-key.pgp6.asc`, `sign-pkg-public.pgp6.asc`,
+    `_pkg.sh`, `_ul.sh`, `_build.sh`, `_build-runner.sh`, `gen-keys/`: a package gets a
+    second PGP signature, made with `sq` and a new key that `_build.sh` decrypts, where
+    `sq` and upstream's secret for it (`SIGN_PGP6_AGE_PASS`) are. Nothing here reads a
+    PGP signature: the packages are verified by cosign, whose script is untouched.
+  - `_dl.sh`: a variable is renamed. `openssl.sh`: its options are reordered and none is
+    added or removed. OpenSSL is not built here.
+  - `_ci-linux-debian.sh`: wine is installed again for windows configs, apt can be pointed
+    at HTTPS with the host's CA bundle, and its commands are timed. The package set of the
+    `linux-musl` config, which `build-posix-container.sh` installs from, is the same.
+    `_ci-mac-homebrew.sh`, never run here, runs `brew update`.
+  - The rest is their README, their other CI scripts, their workflows and `appveyor.yml`.
 
   The seven `bsd|mac)` stat sites and the five `mac) rm -f -P` sites below are where they
-  were, and `cosign.pub.asc` is unchanged. Earlier audits: 2026-12-03 at `3f269f9`,
-  2026-11-24 at `55ebdc0`, 2026-11-14 at `f21b050`, 2026-10-18 at `f478a7c`, 2026-10-05
-  ([#41](https://github.com/packcloser/curl/pull/41)).
+  were, and `cosign.pub.asc` is unchanged. Earlier audits: 2026-12-12 at `a9cbd15`,
+  2026-12-03 at `3f269f9`, 2026-11-24 at `55ebdc0`, 2026-11-14 at `f21b050`, 2026-10-18 at
+  `f478a7c`, 2026-10-05 ([#41](https://github.com/packcloser/curl/pull/41)).
 
 A bump of `CFW_COMMIT` re-audits curl-for-win's scripts and every entry below; nothing
 else about them is changed, in silence or otherwise. Each entry names where the change

@@ -58,5 +58,9 @@ export PATH="/opt/llvm/bin:${PATH}"
 # release tarball's are bare, where _ci-linux-debian.sh would set '-23'.
 export CW_CCSUFFIX=''
 echo ">> toolchain: $(clang --version | head -n 1)"
+# curl.sh reads the binary for a leaked build path through llvm-strings, in
+# an `if` over a pipeline: a tool that cannot start here passes that check,
+# having read nothing.
+llvm-strings --version > /dev/null
 
 ./_build.sh
