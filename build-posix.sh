@@ -62,7 +62,8 @@ esac
 # llvm_toolchain <target>: the pinned LLVM release for the target, fetched
 # and verified against pins.yaml, unpacked once per digest under build/llvm
 # to the tools curl-for-win invokes (clang, lld, and the llvm- binutils it
-# names: _build.sh's _BINUTILS_PREFIX and _BINCORE_PREFIX sites, _info-bin.sh)
+# names: _build.sh's _BINUTILS_PREFIX, _BINCORE_PREFIX and _STRINGS_BIN sites,
+# _info-bin.sh)
 # and clang's resource directory (its headers and compiler-rt). Prints the
 # directory. The tarball is ~1.9 GB and unpacks to ~12 GB, almost all of it
 # tools and static libraries no build here runs, so the members are selected
@@ -80,7 +81,8 @@ llvm_toolchain() {
     exit 1
   fi
   dir="${root}/build/llvm/${name}-${sum}"
-  if [ -f "${dir}/.unpacked" ]; then
+  # A directory unpacked before llvm-strings was selected is redone.
+  if [ -f "${dir}/.unpacked" ] && [ -x "${dir}/bin/llvm-strings" ]; then
     echo "$dir"
     return
   fi
@@ -102,10 +104,10 @@ llvm_toolchain() {
   # Files and symlinks only, never a directory member: tar extracts a named
   # directory with everything under it, which would bring the 12 GB back.
   tar -tvJf "$file" | grep -v '^d' | sed -E 's/^.* (LLVM-[^ /]+\/)/\1/; s/ -> .*$//' |
-    grep -E '^[^/]+/(bin/(clang|clang-[0-9]+|clang\+\+|lld|ld\.lld|llvm-(ar|ranlib|nm|objcopy|strip|objdump|readobj|readelf))|lib/clang/.+)$' > "$list"
+    grep -E '^[^/]+/(bin/(clang|clang-[0-9]+|clang\+\+|lld|ld\.lld|llvm-(ar|ranlib|nm|objcopy|strip|objdump|readobj|readelf|strings))|lib/clang/.+)$' > "$list"
   tar -xJf "$file" -C "$dir" --strip-components=1 -T "$list"
-  [ -x "${dir}/bin/clang" ] && [ -e "${dir}/bin/ld.lld" ] || {
-    echo "${name}: no bin/clang and bin/ld.lld among the unpacked tools" >&2
+  [ -x "${dir}/bin/clang" ] && [ -e "${dir}/bin/ld.lld" ] && [ -x "${dir}/bin/llvm-strings" ] || {
+    echo "${name}: no bin/clang, bin/ld.lld and bin/llvm-strings among the unpacked tools" >&2
     exit 1
   }
   rm -f "$list" "$file"

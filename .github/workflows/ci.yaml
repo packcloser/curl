@@ -150,13 +150,14 @@ jobs:
 
       # The linux legs' compiler: the LLVM release pins.yaml pins, unpacked by
       # build-posix.sh to the tools the build runs (~750 MB), keyed on the
-      # pin so a bump is a fresh fetch, verified against pins.yaml as always.
+      # pin and on the script that selects the tools, so a bump or a new tool
+      # is a fresh fetch, verified against pins.yaml as always.
       # No fallback key: an older toolchain is of no use to the new pin.
       - if: startsWith(matrix.leg, 'linux-')
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/llvm
-          key: llvm-${{ matrix.leg }}-${{ hashFiles('pins.yaml') }}
+          key: llvm-${{ matrix.leg }}-${{ hashFiles('pins.yaml', 'build-posix.sh') }}
 
       - name: Build
         run: just ${{ matrix.build }}
