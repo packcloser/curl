@@ -1,0 +1,8 @@
+description: "curl with dependable TLS 1.3 for every platform, packaged from curl-for-win's own builds: Windows imported and sigstore-verified, Linux and macOS built at an audited pin. Attested releases, installable through aqua."
+topics:
+  - aqua
+  - build
+  - curl
+  - packaging
+  - supply-chain
+  - tls
