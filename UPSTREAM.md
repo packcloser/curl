@@ -4,52 +4,27 @@ Repackaging of <https://github.com/curl/curl-for-win> (`main`), the curl project
 reproducible-build system. The windows legs import its official packages; the posix legs
 run its build system at the commit below.
 
-- Built from: [`38aaf3f`](https://github.com/curl/curl-for-win/commit/38aaf3f9fb4235793e4ab5810b080ea58bc58f23), curl-for-win 8.24.0_2, committed 2026-12-18 (`CFW_COMMIT` in `versions.env`); its `_versions.sh` has `_REV` 2
-- Reviewed through: the same commit, audited 2026-12-18. The 57 commits since `a9cbd15`:
-  - `_versions.sh`: `_REV` 2. trurl from 0.16.1 to 0.16.2, a tool the packages here do
-    not carry. Mozilla's roots (`certdata`) from 2026-11-13 to 2026-12-16: the linux curl
-    embeds them, so the linux archives change by their roots. llvm-mingw, which builds the
-    windows packages, from 20261202 to 20261215: its MinGW-w64 runtime is mingw-w64 at
-    `6bbf64c`, where it was `44440ea`, and the runtime's notice is byte for byte the same
-    at both (`notices/`, under the release's name). BoringSSL and AWS-LC move: the curl
-    here links LibreSSL. curl stays 8.24.0, and so does every library it links.
-  - `_build.sh`, `curl.sh`, `libressl.sh`: a binary's strings are read with `llvm-strings`
-    where the compiler is LLVM and not Apple's, and with `strings` elsewhere. `curl.sh`
-    reads them to stop a build whose binary carries the build's own path, in an `if` under
-    `pipefail`: a build with no `llvm-strings` passes that check without having read
-    anything, and so does one whose `llvm-strings` cannot start. The linux legs here
-    unpack a selection of the pinned LLVM release: `build-posix.sh` now selects
-    `llvm-strings`, and `build-posix-container.sh` runs it before `_build.sh`, so a
-    toolchain whose tool is missing or does not run in the image stops the build. The mac
-    leg keeps `strings`.
-  - `_build.sh`, `curl.sh`: `CW_PDB`, off unless set, builds a `libcurl.pdb` for windows.
-    A workaround for riscv64 with glibc is rewritten, a windows binary is run under wine on
-    an aarch64 host, and the warning for a missing osslsigncode, a windows tool, tests
-    `SIGN_CODE_AGE_PASS`: none is a config built here. `curl.sh` copies its two `.map`
-    files, written with `CW_MAP`, which is off for a `main` config, in the other order.
-  - `curl.sh`: `CURL_DISABLE_LDAPS` is no longer passed with `CURL_DISABLE_LDAP` in the
-    configs that disable LDAP, which are not the one built here. The test call of a windows
-    curl on a linux host is given the host's CA bundle.
-  - `trurl.sh`, `trurl-gnumake.sh`: trurl 0.16.2 is built with CMake as its other releases
-    were, and the GNU make build 0.16.1 needed is gone.
-  - `_sign-pkg-pgp4.sh` (was `_sign-pkg.sh`), `_sign-pkg-pgp6.sh`, `sign-pkg-key.pgp4.asc`
-    (was `sign-pkg.gpg.asc`), `sign-pkg-key.pgp6.asc`, `sign-pkg-public.pgp6.asc`,
-    `_pkg.sh`, `_ul.sh`, `_build.sh`, `_build-runner.sh`, `gen-keys/`: a package gets a
-    second PGP signature, made with `sq` and a new key that `_build.sh` decrypts, where
-    `sq` and upstream's secret for it (`SIGN_PGP6_AGE_PASS`) are. Nothing here reads a
-    PGP signature: the packages are verified by cosign, whose script is untouched.
-  - `_dl.sh`: a variable is renamed. `openssl.sh`: its options are reordered and none is
-    added or removed. OpenSSL is not built here.
-  - `_ci-linux-debian.sh`: wine is installed again for windows configs, apt can be pointed
-    at HTTPS with the host's CA bundle, and its commands are timed. The package set of the
-    `linux-musl` config, which `build-posix-container.sh` installs from, is the same.
-    `_ci-mac-homebrew.sh`, never run here, runs `brew update`.
-  - The rest is their README, their other CI scripts, their workflows and `appveyor.yml`.
+- Built from: [`a24e9c9`](https://github.com/curl/curl-for-win/commit/a24e9c9261583219bb3cc4d10785b2d92d9916fa), curl-for-win 8.24.0_3, committed 2026-12-20 (`CFW_COMMIT` in `versions.env`); its `_versions.sh` has `_REV` 3
+- Reviewed through: the same commit, audited 2026-12-20. The 5 commits since `38aaf3f`
+  change one file, `_versions.sh`:
+  - `_REV` 3. nghttp3 from 1.19.0 to 1.20.0 and ngtcp2 from 1.26.0 to 1.27.0: the curl
+    here links both, on every platform, so every archive changes by its HTTP/3 libraries.
+    Both releases were fetched and held to the sha256 `_versions.sh` pins. Between the old
+    and the new release, no file is added to or removed from the directories linked into
+    curl (`lib` of nghttp3, `lib` and `crypto` of ngtcp2), no line naming a copyright or
+    a licence changes in them, `COPYING` is byte for byte the same in both libraries, and
+    so is `lib/ngtcp2_pcg.c`, the part of PCG that `notices/pcg` answers for. curl stays
+    8.24.0, and so does every other library it links.
+  - cosign from 3.1.6 to 3.1.7: the binary upstream signs its packages with. The key
+    they are verified against here, `cosign.pub.asc`, is unchanged.
+  - The debian images upstream builds in move to 20261218 and its alpine image to
+    v3.25.1. The linux legs here build in the image `versions.env` pins (`BUILD_IMAGE`),
+    never in those.
 
-  The seven `bsd|mac)` stat sites and the five `mac) rm -f -P` sites below are where they
-  were, and `cosign.pub.asc` is unchanged. Earlier audits: 2026-12-12 at `a9cbd15`,
-  2026-12-03 at `3f269f9`, 2026-11-24 at `55ebdc0`, 2026-11-14 at `f21b050`, 2026-10-18 at
-  `f478a7c`, 2026-10-05 ([#41](https://github.com/packcloser/curl/pull/41)).
+  No script changes: the seven `bsd|mac)` stat sites and the five `mac) rm -f -P` sites
+  below are where they were. Earlier audits: 2026-12-18 at `38aaf3f`, 2026-12-12 at
+  `a9cbd15`, 2026-12-03 at `3f269f9`, 2026-11-24 at `55ebdc0`, 2026-11-14 at `f21b050`,
+  2026-10-18 at `f478a7c`, 2026-10-05 ([#41](https://github.com/packcloser/curl/pull/41)).
 
 A bump of `CFW_COMMIT` re-audits curl-for-win's scripts and every entry below; nothing
 else about them is changed, in silence or otherwise. Each entry names where the change
