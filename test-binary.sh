@@ -61,7 +61,15 @@ grep -qF "curl ${curl_version} " <<< "${banner}" \
 # 2. TLS 1.3 — this repository's whole reason for existing. --tlsv1.3 sets the FLOOR,
 # so a completed, verified request proves 1.3 was negotiated, against the
 # roots this platform's curl trusts (2b).
-"$bin" --tlsv1.3 --silent --show-error --fail --output /dev/null https://github.com
+# The fetches below are live, and a runner's way out is not always there: one
+# connect left to the system's limit (75 s on macOS) failed a release build
+# that was sound. Each attempt is bounded, and one that must succeed is tried
+# again on any failure. One that must fail is tried once: a failure to connect
+# passes it as a refusal of the certificate does, which the fetch before it,
+# of the same host with the same binary, makes unlikely and cannot rule out.
+bounded=(--connect-timeout 20 --max-time 60)
+again=(--retry 4 --retry-delay 5 --retry-all-errors)
+"$bin" --tlsv1.3 --silent --show-error --fail "${bounded[@]}" "${again[@]}" --output /dev/null https://github.com
 
 # 2b. What the curl trusts is what the README says of its platform: roots
 # inside the linux binary, with the file they came from on the manifest's
@@ -75,11 +83,11 @@ case "$goos" in
     grep -q '^certdata ' "${work}/${name}/BUILD-MANIFEST.txt" || { echo "the manifest has no certdata line for the roots the linux curl embeds" >&2; exit 1; }
     # With none of the three variables, the embedded roots are all there is
     # to verify with; with one naming a file that holds no root, nothing is.
-    env -u CURL_CA_BUNDLE -u SSL_CERT_FILE -u SSL_CERT_DIR "$bin" --tlsv1.3 --silent --show-error --fail --output /dev/null https://github.com ||
+    env -u CURL_CA_BUNDLE -u SSL_CERT_FILE -u SSL_CERT_DIR "$bin" --tlsv1.3 --silent --show-error --fail "${bounded[@]}" "${again[@]}" --output /dev/null https://github.com ||
       { echo "the linux curl does not verify with its embedded roots alone" >&2; exit 1; }
     : > "${work}/no-roots.pem"
     for variable in CURL_CA_BUNDLE SSL_CERT_FILE; do
-      if env -u CURL_CA_BUNDLE -u SSL_CERT_FILE -u SSL_CERT_DIR "${variable}=${work}/no-roots.pem" "$bin" --tlsv1.3 --silent --output /dev/null https://github.com; then
+      if env -u CURL_CA_BUNDLE -u SSL_CERT_FILE -u SSL_CERT_DIR "${variable}=${work}/no-roots.pem" "$bin" --tlsv1.3 --silent "${bounded[@]}" --output /dev/null https://github.com; then
         echo "the linux curl verified with ${variable} naming a file that holds no root: the README says the variable replaces the embedded roots" >&2
         exit 1
       fi
