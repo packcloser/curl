@@ -4,27 +4,21 @@ Repackaging of <https://github.com/curl/curl-for-win> (`main`), the curl project
 reproducible-build system. The windows legs import its official packages; the posix legs
 run its build system at the commit below.
 
-- Built from: [`a24e9c9`](https://github.com/curl/curl-for-win/commit/a24e9c9261583219bb3cc4d10785b2d92d9916fa), curl-for-win 8.24.0_3, committed 2026-12-20 (`CFW_COMMIT` in `versions.env`); its `_versions.sh` has `_REV` 3
-- Reviewed through: the same commit, audited 2026-12-20. The 5 commits since `38aaf3f`
+- Built from: [`e75bcdf`](https://github.com/curl/curl-for-win/commit/e75bcdf0b92c0ea24b50ba121a89373bfef8fb49), curl-for-win 8.24.0_4, committed 2026-12-21 (`CFW_COMMIT` in `versions.env`); its `_versions.sh` has `_REV` 4
+- Reviewed through: the same commit, audited 2026-12-22. The 2 commits since `a24e9c9`
   change one file, `_versions.sh`:
-  - `_REV` 3. nghttp3 from 1.19.0 to 1.20.0 and ngtcp2 from 1.26.0 to 1.27.0: the curl
-    here links both, on every platform, so every archive changes by its HTTP/3 libraries.
-    Both releases were fetched and held to the sha256 `_versions.sh` pins. Between the old
-    and the new release, no file is added to or removed from the directories linked into
-    curl (`lib` of nghttp3, `lib` and `crypto` of ngtcp2), no line naming a copyright or
-    a licence changes in them, `COPYING` is byte for byte the same in both libraries, and
-    so is `lib/ngtcp2_pcg.c`, the part of PCG that `notices/pcg` answers for. curl stays
-    8.24.0, and so does every other library it links.
-  - cosign from 3.1.6 to 3.1.7: the binary upstream signs its packages with. The key
-    they are verified against here, `cosign.pub.asc`, is unchanged.
-  - The debian images upstream builds in move to 20261218 and its alpine image to
-    v3.25.1. The linux legs here build in the image `versions.env` pins (`BUILD_IMAGE`),
-    never in those.
+  - `_REV` 4. nghttp2 from 1.71.0 to 1.72.0: the curl here links it on every platform,
+    so every archive changes by its HTTP/2 library. Both releases were fetched and held
+    to the sha256 `_versions.sh` pins. Between the old and the new release, no file is
+    added to or removed from `lib`, the directory linked into curl, no line naming a
+    copyright, a licence or a warranty changes in it, and `COPYING` is byte for byte the
+    same. curl stays 8.24.0, and so does every other library it links.
 
   No script changes: the seven `bsd|mac)` stat sites and the five `mac) rm -f -P` sites
-  below are where they were. Earlier audits: 2026-12-18 at `38aaf3f`, 2026-12-12 at
-  `a9cbd15`, 2026-12-03 at `3f269f9`, 2026-11-24 at `55ebdc0`, 2026-11-14 at `f21b050`,
-  2026-10-18 at `f478a7c`, 2026-10-05 ([#41](https://github.com/packcloser/curl/pull/41)).
+  below are where they were, and `cosign.pub.asc` is unchanged. Earlier audits:
+  2026-12-20 at `a24e9c9`, 2026-12-18 at `38aaf3f`, 2026-12-12 at `a9cbd15`, 2026-12-03
+  at `3f269f9`, 2026-11-24 at `55ebdc0`, 2026-11-14 at `f21b050`, 2026-10-18 at
+  `f478a7c`, 2026-10-05 ([#41](https://github.com/packcloser/curl/pull/41)).
 
 A bump of `CFW_COMMIT` re-audits curl-for-win's scripts and every entry below; nothing
 else about them is changed, in silence or otherwise. Each entry names where the change
