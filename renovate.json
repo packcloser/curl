@@ -4,6 +4,13 @@
     "curl-for-win": {
       "defaultRegistryUrlTemplate": "https://curl.se/windows/",
       "format": "html"
+    },
+    "debian-snapshot": {
+      "defaultRegistryUrlTemplate": "https://snapshot.debian.org/mr/timestamp/?archive={{packageName}}",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": result.*[[-40..-1]].{\"version\": $}}"
+      ]
     }
   },
   "customManagers": [
@@ -28,6 +35,18 @@
       "matchStrings": [
         "BUILD_IMAGE=mirror\\.gcr\\.io/library/debian:(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[0-9a-f]{64})"
       ]
+    },
+    {
+      "customType": "regex",
+      "datasourceTemplate": "custom.debian-snapshot",
+      "depNameTemplate": "debian",
+      "managerFilePatterns": [
+        "/^versions\\.env$/"
+      ],
+      "matchStrings": [
+        "APT_SNAPSHOT=(?<currentValue>\\d{8}T\\d{6}Z)"
+      ],
+      "versioningTemplate": "regex:^(?<major>\\d{8})T(?<minor>\\d{6})Z$"
     }
   ],
   "description": [
@@ -35,9 +54,11 @@
     "forkProcessing: Renovate skips forked repositories by default under an all-repositories App installation, and it skips them before reading any config beyond this file — so the setting cannot live in the shared preset, and cannot live in a renovate.json5 either: only the onboarding config file name, renovate.json, is read through the platform API at that point. Every repository that is a GitHub fork is silently never processed without it.",
     "gitIgnoredAuthors: the update-aqua-checksum workflow pushes a fix-up commit onto Renovate's branches; without this, Renovate treats the branch as human-modified and stops rebasing it. The org's App identity is the org's, so the array stays here (the `renovate` rule maintains it) rather than in the preset.",
     "customManagers, curl-for-win: CFW_PACKAGE in versions.env is the curl-for-win package this repository tracks, in curl.se's own <curl-version>_<build-rev> form, watched straight off the curl.se download index (an HTML page whose hrefs carry the token), so a bump can only propose something actually downloadable. CFW_COMMIT is deliberately not managed: bumping it means re-auditing the build scripts and re-cross-checking the vendored key, human work (see versions.env).",
-    "customManagers, docker: BUILD_IMAGE in versions.env is the debian image the linux legs build in, a docker digest pin Renovate moves itself; the tag is what it tracks, the digest is the pin. The LLVM release the legs compile with is in pins.yaml, which the shared preset watches and the checksum workflow refreshes. APT_SNAPSHOT stays a hand pin: a snapshot.debian.org timestamp has no datasource.",
+    "customManagers, docker: BUILD_IMAGE in versions.env is the debian image the linux legs build in, a docker digest pin Renovate moves itself; the tag is what it tracks, the digest is the pin. The LLVM release the legs compile with is in pins.yaml, which the shared preset watches and the checksum workflow refreshes.",
+    "customManagers, debian-snapshot: APT_SNAPSHOT in versions.env is the snapshot.debian.org timestamp the linux legs' apt installs from. snapshot.debian.org lists the timestamps of an archive as JSON (/mr/timestamp/?archive=debian, {\"result\": {\"debian\": [...]}}), oldest first, every one since 2005: the transform keeps the last forty, ten days of them, which is all a bump needs since it only ever takes the newest. A timestamp is <date>T<time>Z; the regex versioning reads the date as the major and the time as the minor, both plain numbers, so a later timestamp is a higher version.",
     "packageRules, extractVersion: index hrefs look like dl-8.21.0_2/curl-8.21.0_2-win64-mingw.zip; the leading directory component carries the package token.",
-    "packageRules, custom.curl-for-win, minimumReleaseAge: no cooldown, and that is a protection given up. curl.se's directory index carries no release date, and Renovate never holds a release without one to be past minimumReleaseAge: with the cooldown, the bump stays pending for ever and no pull request is opened. Without it, the days in which a package its own project published and signed is found to be bad are gone; the sigstore bundle CI verifies against the vendored cosign.pub.asc says who published it, not that it is sound. What stands in their place: the approval the pull request waits on, which reads what changed upstream."
+    "packageRules, custom.curl-for-win, minimumReleaseAge: no cooldown, and that is a protection given up. curl.se's directory index carries no release date, and Renovate never holds a release without one to be past minimumReleaseAge: with the cooldown, the bump stays pending for ever and no pull request is opened. Without it, the days in which a package its own project published and signed is found to be bad are gone; the sigstore bundle CI verifies against the vendored cosign.pub.asc says who published it, not that it is sound. What stands in their place: the approval the pull request waits on, which reads what changed upstream.",
+    "packageRules, debian build environment: the image and the snapshot move together, in one pull request, once a month. Together because the snapshot must not be older than the image: apt does not downgrade what the image already holds, so an older snapshot installs the build's packages against newer ones the snapshot never held. separateMajorMinor false is what keeps them together: the regex versioning calls a new day a major, and Renovate puts a major in a branch of its own. Once a month, and left alone outside that day (updateNotScheduled false), because the archive has a new snapshot every six hours: unscheduled, the pull request would get a new head four times a day, each one dismissing its approval, and another would open as soon as it merged. minimumReleaseAge 0 days, a protection given up, for a reason each. The image: the registry gives a digest no date, and Renovate never holds a release without one to be past minimumReleaseAge, so with the cooldown the digest stayed under the dashboard's pending status checks for ever and no pull request was opened. The snapshot: the newest is the one sure to be no older than whichever image digest the same pull request carries, and one held three days back may not be. What stands in their place: Debian's own signatures, which apt checks on every package against the image's keyring, and the pull request's CI, which builds with both before anyone approves."
   ],
   "extends": [
     "local>packcloser/curl//.limen/renovate"
@@ -55,6 +76,22 @@
         "custom.curl-for-win"
       ],
       "minimumReleaseAge": "0 days"
+    },
+    {
+      "groupName": "debian build environment",
+      "matchFileNames": [
+        "versions.env"
+      ],
+      "matchPackageNames": [
+        "mirror.gcr.io/library/debian",
+        "debian"
+      ],
+      "minimumReleaseAge": "0 days",
+      "schedule": [
+        "* * 1 * *"
+      ],
+      "separateMajorMinor": false,
+      "updateNotScheduled": false
     }
   ]
 }
