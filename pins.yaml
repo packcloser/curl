@@ -19,9 +19,9 @@ pins:
     url: https://github.com/llvm/llvm-project/releases/download/llvmorg-${version}/LLVM-${version}-Linux-X64.tar.xz
     verify: github-attestation llvm/llvm-project llvm/llvm-project/.github/workflows/release-binaries.yml refs/tags/llvmorg-${version}
     digest:
-      version: 22.1.8
-      source: 79dcb07b2ce7c8c7d182a81a62e78bcafe875f33d2fc53e369140b9de74abcab
-      sha256: df0e1ecf16caf3489a272a5eea4eec9b0d82878f6477fa309504f918a0006384
+      version: 23.1.8
+      source: 24bdbd53e8b9400a3d47ce4a133245fbc7d3a133759ea196599add469505085b
+      sha256: 086f7f95f2273575072ad9adaabb5336eaa81ea3a9636543c08ef956de4e3d9e
   - name: llvm-linux-arm64
     renovate: github-releases llvm/llvm-project
     extract-version: ^llvmorg-(?<version>[0-9]+\.[0-9]+\.[0-9]+)$
@@ -29,6 +29,6 @@ pins:
     url: https://github.com/llvm/llvm-project/releases/download/llvmorg-${version}/LLVM-${version}-Linux-ARM64.tar.xz
     verify: github-attestation llvm/llvm-project llvm/llvm-project/.github/workflows/release-binaries.yml refs/tags/llvmorg-${version}
     digest:
-      version: 22.1.8
-      source: 7ae63635ce2b5e5861858935c110ee40ac564d23708c2323d8d020e179ff0b7f
-      sha256: 805efad2bb91cb4967fa569e0881d10c0f69c04461cf671cccbae19f547acc34
+      version: 23.1.8
+      source: 21ff27337a31c8d0e8fa8220bac2438ff30d377017cdac011386db22cb93ac68
+      sha256: 958455419baa6365f0cf410432cc909787a39a23ad36a94b1feef65fef7f5b2b
