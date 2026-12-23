@@ -1,28 +1,28 @@
 {
   "checksums": [
     {
-      "id": "github_release/github.com/Kitware/CMake/v4.5.1/cmake-4.5.1-linux-aarch64.tar.gz",
-      "checksum": "3BEC208F11ED96C173032EEAF97937C54DD246ACEFEE22ACD7794A6B4E70D536",
+      "id": "github_release/github.com/Kitware/CMake/v4.5.2/cmake-4.5.2-linux-aarch64.tar.gz",
+      "checksum": "293B43E1BE5C99147CDBE5EAC3B217991DF9DA70657F45F04BF017D809FAF553",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/Kitware/CMake/v4.5.1/cmake-4.5.1-linux-x86_64.tar.gz",
-      "checksum": "83B71181FB62B4FE8F26067A9321448572E7A43BD04FF6C7F54A24C33698F16D",
+      "id": "github_release/github.com/Kitware/CMake/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
+      "checksum": "0A00A79AE6BF9F829D9B88A9B1A770DB7A5D6FC188CC18CDEC698916EC9C257A",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/Kitware/CMake/v4.5.1/cmake-4.5.1-macos-universal.tar.gz",
-      "checksum": "E1FB288543E4EB2A410E385ECEBC64323BDA51F0205782F2B094CCD5D572CA2D",
+      "id": "github_release/github.com/Kitware/CMake/v4.5.2/cmake-4.5.2-macos-universal.tar.gz",
+      "checksum": "55D0CC30AB949DFA074A84CCE5B90B45554ED035E032CD6470BC8DAE09E86778",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/Kitware/CMake/v4.5.1/cmake-4.5.1-windows-arm64.zip",
-      "checksum": "6782F11382941BB85C406EB3BD32A702222D8956535AE9CEC5EE77395BE2CC78",
+      "id": "github_release/github.com/Kitware/CMake/v4.5.2/cmake-4.5.2-windows-arm64.zip",
+      "checksum": "696FD67EF8458FA2884E2F04062045D042BE4CD6EFF7340BB1103DDA5CDECA81",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/Kitware/CMake/v4.5.1/cmake-4.5.1-windows-x86_64.zip",
-      "checksum": "BFE6EADB245DC8213E0D3FEEA316B520CB2AAE92F5667FFD76059BA6B05C430C",
+      "id": "github_release/github.com/Kitware/CMake/v4.5.2/cmake-4.5.2-windows-x86_64.zip",
+      "checksum": "146CB18047DB605762C0AC1297FC52236D6D03AC0B866A40BBD680534D96D01D",
       "algorithm": "sha256"
     },
     {
@@ -371,8 +371,8 @@
       "algorithm": "sha256"
     },
     {
-      "id": "registries/github_content/github.com/aquaproj/aqua-registry/v4.607.0/registry.yaml",
-      "checksum": "B8F6F4C568DFA650AC85E0CB543E8428280FAB6373E724784A8DD181A907DF82",
+      "id": "registries/github_content/github.com/aquaproj/aqua-registry/v4.608.0/registry.yaml",
+      "checksum": "B4DB7C721281F78043193FBE0200E832D93C4B56F63798A6BC1EFAE211ED8763",
       "algorithm": "sha256"
     }
   ]
