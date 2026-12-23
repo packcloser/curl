@@ -10,8 +10,7 @@
 # An exact LLVM release, not Debian's clang-NN, which keeps only the newest
 # build per major: the compiler is a pin like every other input. One entry per
 # runner arch, the same version in both. The macOS leg builds with Apple's
-# clang (README) and has no entry here. Held on 22 by renovate.json, with
-# ossein-kernel, until a 23.x release is proven to load on trixie.
+# clang (README) and has no entry here.
 pins:
   - name: llvm-linux-amd64
     renovate: github-releases llvm/llvm-project
