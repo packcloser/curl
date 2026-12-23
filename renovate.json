@@ -37,7 +37,6 @@
     "customManagers, curl-for-win: CFW_PACKAGE in versions.env is the curl-for-win package this repository tracks, in curl.se's own <curl-version>_<build-rev> form, watched straight off the curl.se download index (an HTML page whose hrefs carry the token), so a bump can only propose something actually downloadable. CFW_COMMIT is deliberately not managed: bumping it means re-auditing the build scripts and re-cross-checking the vendored key, human work (see versions.env).",
     "customManagers, docker: BUILD_IMAGE in versions.env is the debian image the linux legs build in, a docker digest pin Renovate moves itself; the tag is what it tracks, the digest is the pin. The LLVM release the legs compile with is in pins.yaml, which the shared preset watches and the checksum workflow refreshes. APT_SNAPSHOT stays a hand pin: a snapshot.debian.org timestamp has no datasource.",
     "packageRules, extractVersion: index hrefs look like dl-8.21.0_2/curl-8.21.0_2-win64-mingw.zip; the leading directory component carries the package token.",
-    "packageRules, llvm: hold llvm/llvm-project below 23, with ossein-kernel, whose build image this one is. Every 23.x Linux release it tried links lld against ICU 70, which trixie does not ship, so ld.lld cannot load (https://github.com/llvm/llvm-project/issues/215764, closed upstream on 2026-09-22 with no release verified since). Drop this rule when ossein-kernel drops its own, or once a 23.x release builds here.",
     "packageRules, custom.curl-for-win, minimumReleaseAge: no cooldown, and that is a protection given up. curl.se's directory index carries no release date, and Renovate never holds a release without one to be past minimumReleaseAge: with the cooldown, the bump stays pending for ever and no pull request is opened. Without it, the days in which a package its own project published and signed is found to be bad are gone; the sigstore bundle CI verifies against the vendored cosign.pub.asc says who published it, not that it is sound. What stands in their place: the approval the pull request waits on, which reads what changed upstream."
   ],
   "extends": [
@@ -56,15 +55,6 @@
         "custom.curl-for-win"
       ],
       "minimumReleaseAge": "0 days"
-    },
-    {
-      "allowedVersions": "<23",
-      "matchDatasources": [
-        "github-releases"
-      ],
-      "matchDepNames": [
-        "llvm/llvm-project"
-      ]
     }
   ]
 }
