@@ -4,21 +4,36 @@ Repackaging of <https://github.com/curl/curl-for-win> (`main`), the curl project
 reproducible-build system. The windows legs import its official packages; the posix legs
 run its build system at the commit below.
 
-- Built from: [`e75bcdf`](https://github.com/curl/curl-for-win/commit/e75bcdf0b92c0ea24b50ba121a89373bfef8fb49), curl-for-win 8.24.0_4, committed 2026-12-21 (`CFW_COMMIT` in `versions.env`); its `_versions.sh` has `_REV` 4
-- Reviewed through: the same commit, audited 2026-12-22. The 2 commits since `a24e9c9`
-  change one file, `_versions.sh`:
-  - `_REV` 4. nghttp2 from 1.71.0 to 1.72.0: the curl here links it on every platform,
-    so every archive changes by its HTTP/2 library. Both releases were fetched and held
-    to the sha256 `_versions.sh` pins. Between the old and the new release, no file is
-    added to or removed from `lib`, the directory linked into curl, no line naming a
-    copyright, a licence or a warranty changes in it, and `COPYING` is byte for byte the
-    same. curl stays 8.24.0, and so does every other library it links.
+- Built from: [`426d831`](https://github.com/curl/curl-for-win/commit/426d83107e4dc98f5443f8a6c637c95a94ebe765), curl-for-win 8.24.0_5, committed 2026-12-27 (`CFW_COMMIT` in `versions.env`); its `_versions.sh` has `_REV` 5
+- Reviewed through: the same commit, audited 2026-12-27. The 9 commits since `e75bcdf`
+  change four files:
+  - `_versions.sh`: `_REV` 5. ngtcp2 from 1.27.0 to 1.27.1: the curl here links it on
+    every platform, so every archive changes by its QUIC library. Both releases were
+    fetched and held to the sha256 `_versions.sh` pins. Between them, in `lib` and
+    `crypto`, the directories linked into curl, two files change and none is added or
+    removed: `version.h`, and `ngtcp2_conn.c`, where
+    `conn_recv_non_probing_pkt_on_new_path` gives a connection ID what a path
+    validated before left it (the validated flag, the maximum UDP payload size)
+    before it starts the path's validation, where 1.27.0 did after: the fix of an
+    assertion failure, by the release's ChangeLog. Its one caller runs it for a server
+    alone, on a packet a peer sends from a new address: curl, a client, does not reach
+    the line. No line naming a copyright, a licence or a warranty changes, and
+    `COPYING` is byte for byte the same. The rest moves nothing built here: the
+    digests of the Debian images `_ci-linux-debian.sh` runs in, aws-lc 5.18.0 to
+    5.19.0 (the curl here links LibreSSL) and osslsigncode 2.16.0 to 2.17.0 (it signs
+    upstream's windows programs). curl stays 8.24.0, and so does every other library
+    it links.
+  - `_build.sh`: the key of upstream's own second package signature is decrypted
+    only where `sq` is 1.5.1 or later. No leg here is given that key's passphrase.
+  - `_ci-linux-debian.sh`, a comment, in the script no leg here runs, and
+    `README.md`.
 
-  No script changes: the seven `bsd|mac)` stat sites and the five `mac) rm -f -P` sites
-  below are where they were, and `cosign.pub.asc` is unchanged. Earlier audits:
-  2026-12-20 at `a24e9c9`, 2026-12-18 at `38aaf3f`, 2026-12-12 at `a9cbd15`, 2026-12-03
-  at `3f269f9`, 2026-11-24 at `55ebdc0`, 2026-11-14 at `f21b050`, 2026-10-18 at
-  `f478a7c`, 2026-10-05 ([#41](https://github.com/packcloser/curl/pull/41)).
+  The seven `bsd|mac)` stat sites and the five `mac) rm -f -P` sites below are where
+  they were, and `cosign.pub.asc` is unchanged. Earlier audits: 2026-12-22 at
+  `e75bcdf`, 2026-12-20 at `a24e9c9`, 2026-12-18 at `38aaf3f`, 2026-12-12 at
+  `a9cbd15`, 2026-12-03 at `3f269f9`, 2026-11-24 at `55ebdc0`, 2026-11-14 at
+  `f21b050`, 2026-10-18 at `f478a7c`, 2026-10-05
+  ([#41](https://github.com/packcloser/curl/pull/41)).
 
 A bump of `CFW_COMMIT` re-audits curl-for-win's scripts and every entry below; nothing
 else about them is changed, in silence or otherwise. Each entry names where the change
